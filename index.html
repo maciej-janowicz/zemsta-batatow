@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zemsta Batatów</title>
+<style>
+:root{--bg:#fdf6e9;--card:#fff;--ink:#2d2013;--mut:#7a6650;--acc:#b4531a;--ok:#2f7d32;--bad:#b3261e;--line:#e8d8bd}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:620px;margin:0 auto;padding:14px 14px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:12px;box-shadow:0 3px 12px #0000000d}
+h1{font-size:27px;margin:.2em 0;line-height:1.2}h2{font-size:21px;margin:0 0 .5em;line-height:1.25}
+.big{font-size:52px;text-align:center}
+.top{display:flex;justify-content:space-between;color:var(--mut);font-size:14px}
+.bar{height:7px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--acc)}
+button,input,select{font:inherit;width:100%;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--ink);padding:12px;margin-top:9px}
+button{text-align:left;cursor:pointer}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;text-align:center}
+button.ok{border-color:var(--ok);background:#e9f6ea}button.bad{border-color:var(--bad);background:#fdecea}
+button:disabled{cursor:default;color:var(--ink)}button.go:disabled{opacity:.5;color:#fff}
+.fb{border-left:5px solid var(--ok);background:#f1f8f1;padding:10px 12px;border-radius:8px;margin-top:12px}
+.fb.no{border-color:var(--bad);background:#fdf0ef}
+code{background:#f3e9d6;padding:1px 5px;border-radius:5px;font-size:.92em;overflow-wrap:anywhere}
+.pair{margin-top:12px}.mut{color:var(--mut);font-size:15px}
+.dyp{border:5px double var(--acc);text-align:center}
+.kod{font:700 24px ui-monospace,monospace;letter-spacing:2px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+"use strict";
+// Każdy rozdział: t - tytuł, i - ikona, s - opowieść, q - zadania, e - zakończenie rozdziału.
+// Zadania: ["c", pytanie, [poprawna, błędna, błędna], wyjaśnienie]
+//          ["tf", zdanie, true/false, wyjaśnienie]
+//          ["o", polecenie, [kroki we właściwej kolejności], wyjaśnienie]
+//          ["m", polecenie, [[sytuacja, odpowiedź], ...], wyjaśnienie]
+const R=[
+{i:"🥔",t:"Wielki Spis Worków",
+s:`<p>Przez sto lat Zwykłe Ziemniaki z Królestwa Kartofliska mówiły o Batatach: „ziemniaki, które się przesłodziły”. Aż pewnej jesieni Batata Beata, księgowa o pomarańczowym miąższu i dobrej pamięci, powiedziała: <b>dość</b>.</p><p>Państwo są nowym Rewidentem Spiżarni. Król Pyra XIV donosi, że ze wspólnego spisu znikają worki, choć nikt ich nie wynosi. Dwóch skrybów dopisuje do jednej tablicy naraz.</p>`,
+q:[
+["c","Dwóch skrybów wykonuje <code>worki = worki + 1</code>. Na tablicy było 40, a po obu dopisaniach jest 41. Co się stało?",["Obaj odczytali 40, zanim którykolwiek zapisał wynik","Liczba 42 jest zastrzeżona dla króla i tablica jej nie przyjmuje","Tablica ma za mało pamięci na dwóch skrybów"],"To utracona aktualizacja: odczyt, dodanie i zapis to trzy osobne kroki."],
+["tf","Błąd pojawia się raz na sto dni, więc można uznać, że go nie ma.",false,"Błędy współbieżności są niedeterministyczne. Rzadki nie znaczy nieszkodliwy, zwłaszcza gdy Beata próbuje do skutku."],
+["c","Co zaproponować skrybom?",["Jedną kredę-muteks: kto ją trzyma, ten odczytuje, liczy i zapisuje","Kazać im pisać dwa razy szybciej","Postawić drugą tablicę i wierzyć w tę ładniejszą"],"Cała sekcja krytyczna musi być objęta tą samą blokadą."],
+["c","Skryba A trzyma kredę i czeka na gąbkę, skryba B trzyma gąbkę i czeka na kredę. To:",["zakleszczenie; pomaga stała kolejność brania przyborów","wyścig o dane; pomaga mocniejsza kawa","przepełnienie bufora; pomaga większa gąbka"],"Jeśli wszyscy biorą najpierw kredę, potem gąbkę, krąg czekania nie powstanie."],
+["tf","Muteks skrybów powstrzyma także Beatę, która pisze po tablicy, nie pytając o kredę.",false,"Muteks chroni tylko przed tymi, którzy z niego korzystają."]],
+e:`<p>Skrybowie dzielą się kredą. Beata zmienia taktykę: skoro nie da się liczyć na pośpiech skrybów, będzie liczyć na <b>etykiety</b>.</p>`},
+{i:"🏷️",t:"Podmieniona etykieta",
+s:`<p>Królewski Zsypowy ma pieczęć roota. Każdy ziemniak może go poprosić: „dosyp do <i>mojego</i> worka”. Zsypowy sprawdza etykietę, idzie po łopatę, wraca i sypie. Wczoraj nawóz trafił do królewskiej sypialni.</p>`,
+q:[
+["c","Jak nazywa się błąd Zsypowego?",["TOCTOU: między sprawdzeniem a użyciem coś się zmieniło","Wstrzyknięcie SQL w łopatę","Wyciek pamięci z worka"],"Time Of Check to Time Of Use: od chwili sprawdzenia do chwili użycia."],
+["c","Beata przywiesiła na miejscu worka strzałkę „zobacz: sypialnia króla”. W systemie plików to:",["dowiązanie symboliczne","dowiązanie twarde do łopaty","bit lepkości na nawozie"],"Dowiązanie symboliczne zawiera ścieżkę i system za nią podąża."],
+["tf","Wystarczy, że Zsypowy sprawdzi etykietę drugi raz, tuż przed sypaniem.",false,"Drugie sprawdzenie tworzy tylko drugie, krótsze okno."],
+["c","Którą flagę <code>open()</code> doradzić, aby nie podążać za strzałką na końcu ścieżki?",["<code>O_NOFOLLOW</code>","<code>O_TRUNC</code>","<code>O_APPEND</code>"],"O_NOFOLLOW odmawia otwarcia, gdy ostatni element ścieżki jest dowiązaniem symbolicznym."],
+["c","Zsypowy otworzył już worek i ma deskryptor. Jak sprawdzić, że to naprawdę zwykły worek (plik)?",["<code>fstat(fd, ...)</code>, czyli zapytać o otwarty obiekt","<code>stat(sciezka, ...)</code>, czyli zapytać znów o etykietę","Zapytać Beaty, czy niczego nie ruszała"],"Deskryptor wskazuje konkretny obiekt, a ścieżka mogła już się zmienić."]],
+e:`<p>Zsypowy przestaje wierzyć etykietom. Beata wzrusza liśćmi i idzie do wspólnej szopy <code>/tmp</code>.</p>`},
+{i:"📜",t:"Szopa i brudna kopia",
+s:`<p>W szopie <code>/tmp</code> każdy może coś zostawić. Nadworny Kucharz zawsze odkłada tam przepis do kobiałki o nazwie <code>przepis.tmp</code>. A w bibliotece leży Kronika Kartofliska: wolno ją czytać, nie wolno poprawiać.</p>`,
+q:[
+["c","Dlaczego nazwa <code>/tmp/przepis.tmp</code> to kłopot?",["Da się ją przewidzieć i zająć wcześniej, np. dowiązaniem","Jest za mało apetyczna","Nazwy z kropką kasują się o północy"],"Przewidywalna nazwa we wspólnym katalogu to zaproszenie."],
+["c","Czego powinien użyć Kucharz?",["<code>mkstemp</code>","<code>mktemp</code>, a po przerwie <code>open</code>","<code>system(\"touch /tmp/przepis.tmp\")</code>"],"mkstemp losuje nazwę, tworzy i otwiera plik w jednym kroku, z prawami 0600."],
+["tf","Bit lepkości na szopie nie pozwala Beacie usunąć cudzej kobiałki, ale pozwala jej zająć wolne miejsce pierwszej.",true,"Dokładnie tak działa /tmp."],
+["c","Beata dostała prywatne ksero Kroniki (kopiowanie przy zapisie). Przy sprytnym zamieszaniu jej dopisek trafił do oryginału. Który to słynny błąd?",["Dirty COW (CVE-2016-5195)","Shellshock","Therac-25"],"Wyścig w jądrze Linux przy obsłudze Copy On Write."],
+["c","Prawa do Kroniki były ustawione poprawnie. Co więc chroni przed takim błędem jądra?",["Aktualizacja jądra","Ustawienie praw dostępu jeszcze poprawniej","Przeczytanie Kroniki na głos"],"Zawiódł mechanizm egzekwujący prawa, trzeba go naprawić."]],
+e:`<p>W Kronice zdążył się jednak pojawić dopisek: „Król Pyra XIV lubi bataty”. Dwór mdleje. Król milczy podejrzanie długo.</p>`},
+{i:"🧾",t:"Zamówienie ze średnikiem",
+s:`<p>Kuchnia przyjmuje zamówienia na kartkach i wykonuje je bezmyślnie przez <code>system("ugotuj " + danie)</code>. Przyszła kartka: <code>zupa; oddaj_klucze_od_spizarni</code>.</p>`,
+q:[
+["c","Co zrobi powłoka?",["Ugotuje zupę, a potem odda klucze","Ugotuje zupę o bardzo długiej nazwie","Odrzuci kartkę, bo średniki są niekulturalne"],"Średnik oddziela polecenia. Dane stały się kodem."],
+["c","Najlepsza naprawa to:",["Uruchamiać program bez powłoki, z listą argumentów","Zabronić Beacie kupowania średników","Wypisywać polecenie małymi literami"],"Najpierw oddzielamy dane od poleceń, potem dopiero filtrujemy."],
+["c","Które sprawdzenie nazwy dania jest rozsądniejsze?",["Lista dozwolonych: zupa, placki, kopytka","Lista zabronionych: wszystko, co wczoraj napsociła Beata","Wpuścić każdą nazwę krótszą niż król"],"Lista zabronionych przepuszcza wszystko, czego autor nie przewidział."],
+["tf","Skoro kartka z zamówieniem ma w przeglądarce okienko, które nie przyjmuje średnika, kuchnia nie musi niczego sprawdzać.",false,"Sprawdzać trzeba po stronie chronionej. Beata może podać kartkę z pominięciem okienka."],
+["m","Proszę dopasować psotę do obrony.",[["Prośba o przepis <code>../../skarbiec</code>","postać kanoniczna, potem kontrola katalogu"],["„Danie” o nazwie <code>--spal-wszystko</code>","znak <code>--</code> przed danymi"],["Podstawiony <code>ugotuj</code> w <code>PATH</code>","pełna ścieżka i własne środowisko"]],"Przejście po katalogach, wstrzyknięcie argumentów i przejęcie PATH to trzy różne kłopoty."]],
+e:`<p>Klucze wracają. Beata zauważa jednak, że Kuchcik gotuje w koronie roota.</p>`},
+{i:"👑",t:"Korona z folii aluminiowej",
+s:`<p>Aby otworzyć piec numer 80, Kuchcik zakłada Koronę Roota z folii aluminiowej. I potem już jej nie zdejmuje: obiera, miesza, zmywa, drzemie. Kto przejmie Kuchcika, przejmie królestwo.</p>`,
+q:[
+["c","Która zasada jest łamana?",["Najmniejszych uprawnień","Zachowania energii","Domniemania niewinności cebuli"],"Przywileje tylko te, które potrzebne, i tylko tak długo, jak potrzebne."],
+["o","Kuchcik ma trwale oddać przywileje. Proszę wskazać kroki po kolei.",["Zrzec się grup dodatkowych","Zmienić grupę (GID)","Zmienić użytkownika (UID)","Sprawdzić, że powrót do roota się nie udaje"],"Po zmianie UID nie wolno już zmieniać grup, dlatego UID jest na końcu."],
+["tf","<code>seteuid()</code> to rezygnacja na zawsze.",false,"To rezygnacja czasowa: identyfikator efektywny można przywrócić."],
+["c","<code>setuid()</code> zwróciło błąd. Co robi porządny Kuchcik?",["Przerywa pracę (zawodzi bezpiecznie)","Gotuje dalej, bo szkoda zupy","Udaje, że nie słyszał"],"Dalsza praca oznaczałaby działanie z uprawnieniami roota."],
+["c","Strażnik nie może sprawdzić przepustki, bo zgasł prąd. Pod bramą stoi Beata. Wpuścić?",["Nie. Błąd oznacza odmowę","Tak, żeby się nie przeziębiła","Tak, jeśli przyrzeknie, że jest ziemniakiem"],"Fail closed."]],
+e:`<p>Korona wraca do gabloty. Beata nie ma już ani jednej sztuczki i siada na pustej skrzynce. „Chciałam tylko, żeby ktoś nas zaprosił na obiad” – mówi.</p>`},
+{i:"🕊️",t:"Traktat Zapiekankowy",
+s:`<p>Król Pyra przyznaje, że dopisek w Kronice był prawdziwy: bataty smakują mu od dzieciństwa. Obie strony siadają w jednym naczyniu żaroodpornym. Trzeba tylko spisać zasady na przyszłość.</p>`,
+q:[
+["c","Do traktatu wpisują zbiór reguł bezpiecznego programowania w C. To:",["SEI CERT C","Kodeks Smażenia Napoleona","Bulwersujący Standard Obierania"],"Reguły mają identyfikatory, np. FIO45-C."],
+["m","Proszę dopasować artykuł traktatu do reguły.",[["Nie wołaj <code>system()</code>","ENV33-C"],["Unikaj TOCTOU przy plikach","FIO45-C"],["Żadnych wyścigów o dane","CON43-C"],["Sprawdź, czy uprawnienia naprawdę porzucono","POS37-C"]],"ENV to środowisko, FIO wejście i wyjście, CON współbieżność, POS systemy POSIX."],
+["tf","W bezpiecznej części Rusta dwóch skrybów nie dopisze naraz do tej samej tablicy bez synchronizacji, bo program się nie skompiluje.",true,"Albo wiele odwołań do odczytu, albo jedno do zapisu."],
+["tf","Po przepisaniu spiżarni na Rust podmiana etykiety (TOCTOU) staje się niemożliwa.",false,"Kompilator pilnuje pamięci programu, nie systemu plików. Taki błąd znaleziono nawet w bibliotece standardowej Rusta."],
+["c","Jak brzmi ostatni artykuł traktatu?",["Nie ufać, oddzielać dane od poleceń i ograniczać uprawnienia – także wobec przyjaciół","Skoro jest pokój, można wyłączyć blokady","Każdy batat dostaje hasło roota na znak pojednania"],"Pojednanie jest piękne, a granice zaufania zostają."]],
+e:`<p>Zapiekanka pół na pół okazuje się wyborna. Od tej pory w Kartoflisku nikt nie mówi „przesłodzony ziemniak”, a Beata prowadzi spis worków. Z blokadą. 🥔🤝🍠</p>`}
+];
+
+const KEY="zemsta-batatow-v1", SOL="pyra+batat=zapiekanka";
+const max=R.reduce((a,r)=>a+r.q.reduce((b,q)=>b+(q[0]==="m"?q[2].length:1),0),0);
+const app=document.getElementById("app");
+let S=load();
+function fresh(){return{nick:"",r:0,q:-1,pts:0,done:null}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s.pts==="number")return s}catch(e){}return fresh()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function esc(t){return String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function mix(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function kod(nick,pts){let h=2166136261;for(const c of nick.trim().toLowerCase()+"|"+pts+"|"+SOL){h^=c.codePointAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(36).toUpperCase().padStart(7,"0")}
+function page(html){app.innerHTML=html;window.scrollTo(0,0)}
+function el(id){return document.getElementById(id)}
+function head(){const n=S.r*10+Math.max(S.q,0)*2;return `<div class="top"><span>Rozdział ${S.r+1}/${R.length}</span><span>🏅 ${S.pts}/${max} pkt</span></div><div class="bar"><i style="width:${Math.min(100,n/(R.length*10)*100)}%"></i></div>`}
+function next(){S.q++;if(S.q>R[S.r].q.length){S.r++;S.q=-1}save();show()}
+
+function show(){
+ if(location.hash==="#nauczyciel")return teacher();
+ if(!S.nick)return start();
+ if(S.r>=R.length)return diploma();
+ const r=R[S.r];
+ if(S.q<0){page(`${head()}<div class="card"><div class="big">${r.i}</div><h2>${r.t}</h2>${r.s}<button class="go" id="n">Do dzieła</button></div>`);el("n").onclick=next;return}
+ if(S.q>=r.q.length){page(`${head()}<div class="card"><div class="big">✨</div><h2>${r.t}: załatwione</h2>${r.e}<button class="go" id="n">Dalej</button></div>`);el("n").onclick=next;return}
+ task(r.q[S.q]);
+}
+function start(){
+ page(`<div class="card"><div class="big">🥔⚔️🍠</div><h1>Zemsta Batatów</h1><p>Opowieść o zniewadze, odwecie, pokoju i zapiekance. Przy okazji: współbieżność i bezpieczne programowanie systemowe.</p><p class="mut">6 rozdziałów, ${max} punktów, około 20–30 minut. Na każde zadanie jest jedna próba.</p><input id="nick" maxlength="30" placeholder="Imię lub pseudonim" autocomplete="off"><button class="go" id="n">Rozpocznij</button></div>`);
+ el("n").onclick=()=>{const v=el("nick").value.trim();if(!v){el("nick").focus();return}S=fresh();S.nick=v;save();show()};
+}
+// Wynik zapisujemy od razu po odpowiedzi, razem z przejściem dalej: odświeżenie strony nie daje drugiej próby.
+function finish(got,full,why){
+ const r=S.r,q=S.q;S.pts+=got;S.q++;save();S.q=q;S.r=r;
+ const ok=got===full;
+ el("fb").innerHTML=`<div class="fb ${ok?"":"no"}"><b>${ok?"Dobrze!":got?`Częściowo: ${got}/${full}.`:"Niestety nie."}</b> ${why}</div><button class="go" id="n">Dalej</button>`;
+ app.querySelector(".top span:last-child").textContent=`🏅 ${S.pts}/${max} pkt`;
+ el("n").onclick=()=>{S.q=q;next()};
+ el("n").scrollIntoView({block:"nearest"});
+}
+function task([type,text,data,why]){
+ page(`${head()}<div class="card"><p><b>${text}</b></p><div id="a"></div><div id="fb"></div></div>`);
+ const a=el("a");
+ const btn=(label)=>{const b=document.createElement("button");b.innerHTML=label;a.appendChild(b);return b};
+ if(type==="c"||type==="tf"){
+  const opts=type==="c"?mix(data.map((t,i)=>[t,i===0])):[["Prawda",data===true],["Fałsz",data===false]];
+  const bs=opts.map(([t,good])=>{const b=btn(t);b.dataset.ok=good?1:0;b.onclick=()=>{bs.forEach(x=>{x.disabled=true;if(x.dataset.ok==="1")x.classList.add("ok")});if(!good)b.classList.add("bad");finish(good?1:0,1,why)};return b});
+ }else if(type==="o"){
+  let n=0,err=false;
+  mix(data.map((t,i)=>[t,i])).forEach(([t,i])=>{const b=btn(t);b.onclick=()=>{b.disabled=true;b.innerHTML=`${n+1}. ${t}`;b.classList.add(i===n?"ok":"bad");if(i!==n)err=true;n++;if(n===data.length)finish(err?0:1,1,why+" Kolejność: "+data.join(" → ")+".")}});
+ }else{
+  const right=mix(data.map(p=>p[1]));
+  data.forEach(([l],i)=>{const d=document.createElement("div");d.className="pair";d.innerHTML=`<div>${l}</div><select id="s${i}"><option value="">— proszę wybrać —</option>${right.map(v=>`<option value="${esc(v.replace(/<[^>]+>/g,""))}">${v.replace(/<[^>]+>/g,"")}</option>`).join("")}</select>`;a.appendChild(d)});
+  const b=btn("Sprawdź");b.className="go";b.disabled=true;
+  a.onchange=()=>{b.disabled=data.some((_,i)=>!el("s"+i).value)};
+  b.onclick=()=>{let got=0;data.forEach(([,v],i)=>{const s=el("s"+i),good=s.value===v.replace(/<[^>]+>/g,"");s.disabled=true;s.style.borderColor=good?"var(--ok)":"var(--bad)";if(good)got++;else s.insertAdjacentHTML("afterend",`<div class="mut">Poprawnie: ${v}</div>`)});b.remove();finish(got,data.length,why)};
+ }
+}
+function diploma(){
+ if(!S.done){S.done=new Date().toLocaleDateString("pl-PL");save()}
+ const p=S.pts/max, ranga=p>=.9?"Wielki Mediator Zapiekanki":p>=.7?"Strażnik Spiżarni":p>=.5?"Podkuchenny od Blokad":"Obierek z potencjałem";
+ page(`<div class="card dyp"><div class="big">🥔🤝🍠</div><h1>Dyplom</h1><p><b>${esc(S.nick)}</b></p><p>otrzymuje tytuł<br><b>${ranga}</b></p><p>Wynik: <b>${S.pts}/${max}</b><br><span class="mut">${S.done}</span></p><p class="mut">Kod dyplomu</p><div class="kod">${kod(S.nick,S.pts)}</div></div><button id="re">Zagrać od nowa</button>`);
+ el("re").onclick=()=>{if(confirm("Skasować wynik i zacząć od nowa?")){S=fresh();save();show()}};
+}
+function teacher(){
+ page(`<div class="card"><h2>Panel prowadzącego</h2><p class="mut">Proszę przepisać dane z dyplomu.</p><input id="tn" placeholder="Imię lub pseudonim"><input id="tp" type="number" min="0" max="${max}" placeholder="Punkty"><input id="tk" placeholder="Kod dyplomu"><button class="go" id="tc">Sprawdź</button><div id="tr"></div></div>`);
+ el("tc").onclick=()=>{const good=kod(el("tn").value,Number(el("tp").value))===el("tk").value.trim().toUpperCase();el("tr").innerHTML=`<div class="fb ${good?"":"no"}">${good?"Kod zgodny.":"Kod niezgodny z danymi."}</div>`};
+}
+window.onhashchange=show;
+show();
+</script>
+</body>
+</html>
